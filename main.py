@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from call_function import available_functions
+from functions.call_functions import call_function
 
 load_dotenv()
 api_key = os.environ.get("GEMINI_API_KEY")
@@ -36,9 +37,21 @@ if args.verbose:
     else:
         raise RuntimeError('API request failed')
 
+results = []
 if object.function_calls:
     for function_call in object.function_calls:
-        print(f"Calling function: {function_call.name}({function_call.args})")
+        function_call_result = call_function(function_call)
+        if len(function_call_result.parts) == 0:
+            raise Exception("Empty result parts")
+        else:
+            result = function_call_result.parts[0].function_response.response
+            if result == None:
+                raise Exception("No result")
+            else:
+                if (args.verbose):
+                    print(f"-> {function_call_result.parts[0].function_response.response}")
+                results.append(function_call_result.parts[0])
+
 else:
     print(object.text)
 
